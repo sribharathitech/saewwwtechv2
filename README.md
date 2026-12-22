@@ -49,6 +49,7 @@ GitHub Pages should use **Deploy from a branch**, with `main` and `/ (root)` as 
 - Update `sitemap.xml` when adding or removing a canonical page. Set its `lastmod` to the date of substantial content or structured-data changes. Keep redirects, error pages and source partials out of the sitemap.
 - `robots.txt` exposes the sitemap and permits crawling of public pages, CSS, JavaScript and images. The favicon is served from `/favicon.png`.
 - Keep service and product claims accurate and support them with real project examples. Add new relevant internal links when publishing new content.
+- Keep the Coimbatore office name, address, telephone and website consistent with its verified [Google Business Profile](https://business.google.com/). Update the contact page and linked organization and office structured data if these details change.
 
 ### Google Search Console after deployment
 
