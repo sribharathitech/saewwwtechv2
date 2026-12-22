@@ -341,6 +341,12 @@ body.background-position-center-top {
 }
 
 @media (max-width: 991px) {
+    .sb-site-header .navbar .navbar-collapse {
+        background: #201334;
+        border-bottom: 1px solid #634487;
+        box-shadow: 0 20px 36px #140a2540;
+    }
+
     .sb-site-header .navbar .navbar-nav .sb-nav-dropdown > .dropdown-menu {
         width: 100%;
         box-shadow: none;
