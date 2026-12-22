@@ -1,85 +1,51 @@
 #!/usr/bin/env python3
-"""
-Inlines the shared partials in _includes/ (header.html, footer.html) into
-every page listed below, between marker comments. Run this any time you
-edit a file in _includes/ so the change propagates to all pages.
+"""Build a local static preview of the site's Jekyll HTML includes.
 
-This project has no server-side templating (plain static HTML on GitHub
-Pages, previewed with `python -m http.server`), so partials can't be
-resolved at request time -- this script resolves them at edit time instead.
+GitHub Pages renders these includes automatically. This script provides a
+Python-only preview for this site's simple templates without editing sources.
 
 Usage:
-    python scripts/render_includes.py
+    python3 scripts/render_includes.py
+    python3 -m http.server --directory _site
 """
 import re
-import sys
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-
-PAGES = [
-    "index.html",
-    "about/index.html",
-    "case-studies/index.html",
-    "contact/index.html",
-    "how-we-build/index.html",
-    "products/index.html",
-    "products/chemtech/index.html",
-    "products/securator-gosafe/index.html",
-    "products/suryavidya/index.html",
-    "products/usip/index.html",
-    "services/index.html",
-    "services/artificial-intelligence/index.html",
-    "services/ibm-mainframe-data-migration/index.html",
-    "services/java-spring-boot-development/index.html",
-    "services/mobile-app-development/index.html",
-    "services/software-testing-qa/index.html",
-]
-
-PARTIALS = ["header.html", "footer.html"]
-
-
-def marker_re(name):
-    begin = re.escape(f"<!-- include:{name} -->")
-    end = re.escape(f"<!-- /include:{name} -->")
-    return re.compile(rf"([ \t]*{begin}\r?\n)(.*?)([ \t]*{end}\r?\n)", re.DOTALL)
+OUTPUT = ROOT / "_site"
+FRONT_MATTER = "---\n---\n"
+INCLUDE = re.compile(r"{%\s*include\s+([\w.-]+)\s*%}")
 
 
 def main():
-    partial_content = {}
-    for name in PARTIALS:
-        path = ROOT / "_includes" / name
-        with open(path, "r", encoding="utf-8", newline="") as f:
-            partial_content[name] = f.read()
+    if OUTPUT.exists():
+        shutil.rmtree(OUTPUT)
 
-    changed = 0
-    for rel in PAGES:
-        path = ROOT / rel
-        with open(path, "r", encoding="utf-8", newline="") as f:
-            content = f.read()
-        orig = content
+    shutil.copytree(
+        ROOT,
+        OUTPUT,
+        ignore=shutil.ignore_patterns(".*", "_*", "README.md", "scripts"),
+    )
 
-        for name in PARTIALS:
-            pattern = marker_re(name)
-            matches = pattern.findall(content)
-            if len(matches) != 1:
-                print(f"[WARN] {rel}: expected 1 marker block for {name}, found {len(matches)}")
-                continue
-            content = pattern.sub(
-                lambda m: m.group(1) + partial_content[name] + m.group(3),
-                content,
-                count=1,
-            )
+    rendered = 0
+    for page in OUTPUT.rglob("*.html"):
+        content = page.read_text(encoding="utf-8")
+        if not content.startswith(FRONT_MATTER):
+            continue
 
-        if content != orig:
-            with open(path, "w", encoding="utf-8", newline="") as f:
-                f.write(content)
-            print(f"[UPDATED] {rel}")
-            changed += 1
-        else:
-            print(f"[unchanged] {rel}")
+        def include(match):
+            partial = ROOT / "_includes" / match.group(1)
+            return partial.read_text(encoding="utf-8").rstrip("\n")
 
-    print(f"\nDone. {changed} file(s) updated.")
+        content = INCLUDE.sub(include, content[len(FRONT_MATTER):])
+        if "{%" in content or "{{" in content:
+            raise ValueError(f"Unsupported Liquid template syntax in {page}")
+
+        page.write_text(content, encoding="utf-8")
+        rendered += 1
+
+    print(f"Rendered {rendered} pages to {OUTPUT}")
 
 
 if __name__ == "__main__":

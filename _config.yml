@@ -1,0 +1,5 @@
+url: https://tech.sribharathi.com
+baseurl: ""
+exclude:
+  - README.md
+  - scripts
